@@ -34,7 +34,7 @@ function [CB, read_CB, UMI, read_UMI, SEQ, read_SEQ, QC, Nreads] = parse_splitpi
     SEQ = cell(Nfastqs, 1);
     
     % Get expected lengths from config
-    cb_length = cfg.CB{1}.length;
+    cb_length = cfg.CB(1).length;  % jsondecode gives a struct array, not a cell
     umi_length = cfg.UMI.length;
     
     for i = 1:Nfastqs
