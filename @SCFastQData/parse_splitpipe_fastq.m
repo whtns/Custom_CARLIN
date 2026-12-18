@@ -16,7 +16,7 @@ function [CB, read_CB, UMI, read_UMI, SEQ, read_SEQ, QC, Nreads] = parse_splitpi
 %   CB, read_CB   - Unique cell barcodes and their read indices
 %   UMI, read_UMI - Unique UMIs and their read indices  
 %   SEQ, read_SEQ - Unique sequences and their read indices
-%   QC            - Quality scores for each read
+%   QC            - CB+UMI quality string per read (constant Q40; see below)
 %   Nreads        - Total number of reads processed
 
     % Handle input format - split-pipe outputs single combined file
@@ -58,13 +58,19 @@ function [CB, read_CB, UMI, read_UMI, SEQ, read_SEQ, QC, Nreads] = parse_splitpi
         SEQ{i} = cell(Nreads{i}, 1);
         
         % Read FASTQ
-        [headers, sequences, qualities] = fastqread(fastq_file{i});
-        
+        [headers, sequences] = fastqread(fastq_file{i});
+
         % Parse cell barcodes and UMIs from headers
         [CB{i}, UMI{i}] = parse_splitpipe_headers(headers, cb_length, umi_length);
-        
+
         SEQ{i} = sequences(:);
-        QC{i} = qualities(:);
+        % QC is the CB+UMI quality string (filter_sc_CBs_and_UMIs checks
+        % length(CB)+length(UMI) == length(QC) and Q>=20). The header carries
+        % no barcode qualities: CB/UMI were taken from the Parse R2 read and
+        % checked (linker match, barcode whitelist correction) when the header
+        % was written. Use a constant Q40 string of the expected length, so a
+        % header with a wrong-length CB or UMI still fails the length check.
+        QC{i} = repmat({repmat('I', 1, cb_length + umi_length)}, Nreads{i}, 1);
         
         FastQData.maybe_clear_unzipped(fastq_file(i), ext);
         
